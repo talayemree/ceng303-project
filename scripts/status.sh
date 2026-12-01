@@ -77,8 +77,9 @@ check_database() {
     fi
 
     version="$(docker exec "${DB_CONTAINER}" \
-        psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -tAc 'show server_version' || true)"
-    ok postgres "${POSTGRES_DB}" "accepting connections (PostgreSQL ${version:-?})"
+        psql -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -tAc 'show server_version' || echo '?')"
+    # "19.0 (Debian 19.0-2.pgdg13+1)" -> "19.0"
+    ok postgres "${POSTGRES_DB}" "accepting connections (PostgreSQL ${version%% *})"
 }
 
 main() {
