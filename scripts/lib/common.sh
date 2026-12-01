@@ -18,6 +18,13 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || die "'$1' is required but not installed"
 }
 
+# docker CLI can exist while the daemon is down (e.g. Docker Desktop closed)
+require_docker() {
+    require_command docker
+    docker info >/dev/null 2>&1 \
+        || die "cannot reach the docker daemon - is Docker Desktop running?"
+}
+
 # Load variables from .env (falls back to .env.example with a warning)
 load_env() {
     local env_file="${REPO_ROOT}/.env"
@@ -37,8 +44,16 @@ load_env() {
     : "${VOLUME_NAME:=sis-db-data}"
     : "${DB_CONTAINER:=sis-db}"
     : "${APP_CONTAINER:=sis-app}"
+    : "${POSTGRES_IMAGE:=postgres:latest}"
+    : "${POSTGRES_USER:=sis_user}"
+    : "${POSTGRES_DB:=sis_db}"
+
+    [[ -n "${POSTGRES_PASSWORD:-}" ]] || die "POSTGRES_PASSWORD is not set in .env"
 }
 
 container_exists() { docker container inspect "$1" >/dev/null 2>&1; }
+container_running() {
+    [[ "$(docker container inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]
+}
 network_exists()   { docker network inspect "$1" >/dev/null 2>&1; }
 volume_exists()    { docker volume inspect "$1" >/dev/null 2>&1; }

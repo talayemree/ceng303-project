@@ -33,7 +33,7 @@ remove_network() {
 }
 
 main() {
-    require_command docker
+    require_docker
     load_env
 
     remove_container "${APP_CONTAINER}"

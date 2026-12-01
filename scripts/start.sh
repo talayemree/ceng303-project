@@ -33,13 +33,48 @@ create_volume() {
 }
 
 start_database() {
-    # TODO (week 2): run the postgres container on the network with the volume
-    log_warn "start_database: not implemented yet"
+    if container_running "${DB_CONTAINER}"; then
+        log_info "database container '${DB_CONTAINER}' already running"
+        return
+    fi
+
+    if container_exists "${DB_CONTAINER}"; then
+        docker start "${DB_CONTAINER}" >/dev/null
+        log_info "database container '${DB_CONTAINER}' started again"
+        return
+    fi
+
+    # volume is mounted on /var/lib/postgresql so it works for postgres 18+
+    # (new PGDATA layout) and older images as well
+    docker run -d \
+        --name "${DB_CONTAINER}" \
+        --network "${NETWORK_NAME}" \
+        --volume "${VOLUME_NAME}:/var/lib/postgresql" \
+        --env POSTGRES_USER="${POSTGRES_USER}" \
+        --env POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
+        --env POSTGRES_DB="${POSTGRES_DB}" \
+        --restart unless-stopped \
+        "${POSTGRES_IMAGE}" >/dev/null
+    log_info "database container '${DB_CONTAINER}' created (${POSTGRES_IMAGE})"
 }
 
 wait_for_database() {
-    # TODO (week 2): poll pg_isready until the database accepts connections
-    log_warn "wait_for_database: not implemented yet"
+    local timeout="${DB_WAIT_TIMEOUT:-60}"
+    local waited=0
+
+    log_info "waiting for database to accept connections (timeout ${timeout}s)..."
+    # -h 127.0.0.1 on purpose: during the first init postgres only listens on the
+    # unix socket, so checking over TCP avoids reporting "ready" too early
+    until docker exec "${DB_CONTAINER}" \
+        pg_isready -h 127.0.0.1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -q; do
+        if (( waited >= timeout )); then
+            docker logs --tail 20 "${DB_CONTAINER}" >&2 || true
+            die "database was not ready after ${timeout}s"
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    log_info "database is ready (${waited}s)"
 }
 
 build_app_image() {
@@ -53,7 +88,7 @@ run_app() {
 }
 
 main() {
-    require_command docker
+    require_docker
     load_env
 
     create_network
