@@ -59,8 +59,22 @@ start_database() {
 }
 
 wait_for_database() {
-    # TODO (week 2): poll pg_isready until the database accepts connections
-    log_warn "wait_for_database: not implemented yet"
+    local timeout="${DB_WAIT_TIMEOUT:-60}"
+    local waited=0
+
+    log_info "waiting for database to accept connections (timeout ${timeout}s)..."
+    # -h 127.0.0.1 on purpose: during the first init postgres only listens on the
+    # unix socket, so checking over TCP avoids reporting "ready" too early
+    until docker exec "${DB_CONTAINER}" \
+        pg_isready -h 127.0.0.1 -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" -q; do
+        if (( waited >= timeout )); then
+            docker logs --tail 20 "${DB_CONTAINER}" >&2 || true
+            die "database was not ready after ${timeout}s"
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    log_info "database is ready (${waited}s)"
 }
 
 build_app_image() {
