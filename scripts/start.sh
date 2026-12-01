@@ -78,8 +78,13 @@ wait_for_database() {
 }
 
 build_app_image() {
-    # TODO (week 2): docker build the application image
-    log_warn "build_app_image: not implemented yet"
+    # always build, docker's layer cache makes it fast when nothing changed
+    # and this way code changes end up in the image without extra steps
+    log_info "building app image '${APP_IMAGE_REF}'..."
+    if ! docker build --quiet --tag "${APP_IMAGE_REF}" "${REPO_ROOT}" >/dev/null; then
+        die "docker build failed for '${APP_IMAGE_REF}'"
+    fi
+    log_info "app image '${APP_IMAGE_REF}' is up to date"
 }
 
 run_app() {
