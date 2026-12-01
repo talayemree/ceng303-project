@@ -37,8 +37,16 @@ load_env() {
     : "${VOLUME_NAME:=sis-db-data}"
     : "${DB_CONTAINER:=sis-db}"
     : "${APP_CONTAINER:=sis-app}"
+    : "${POSTGRES_IMAGE:=postgres:latest}"
+    : "${POSTGRES_USER:=sis_user}"
+    : "${POSTGRES_DB:=sis_db}"
+
+    [[ -n "${POSTGRES_PASSWORD:-}" ]] || die "POSTGRES_PASSWORD is not set in .env"
 }
 
 container_exists() { docker container inspect "$1" >/dev/null 2>&1; }
+container_running() {
+    [[ "$(docker container inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]]
+}
 network_exists()   { docker network inspect "$1" >/dev/null 2>&1; }
 volume_exists()    { docker volume inspect "$1" >/dev/null 2>&1; }

@@ -33,8 +33,29 @@ create_volume() {
 }
 
 start_database() {
-    # TODO (week 2): run the postgres container on the network with the volume
-    log_warn "start_database: not implemented yet"
+    if container_running "${DB_CONTAINER}"; then
+        log_info "database container '${DB_CONTAINER}' already running"
+        return
+    fi
+
+    if container_exists "${DB_CONTAINER}"; then
+        docker start "${DB_CONTAINER}" >/dev/null
+        log_info "database container '${DB_CONTAINER}' started again"
+        return
+    fi
+
+    # volume is mounted on /var/lib/postgresql so it works for postgres 18+
+    # (new PGDATA layout) and older images as well
+    docker run -d \
+        --name "${DB_CONTAINER}" \
+        --network "${NETWORK_NAME}" \
+        --volume "${VOLUME_NAME}:/var/lib/postgresql" \
+        --env POSTGRES_USER="${POSTGRES_USER}" \
+        --env POSTGRES_PASSWORD="${POSTGRES_PASSWORD}" \
+        --env POSTGRES_DB="${POSTGRES_DB}" \
+        --restart unless-stopped \
+        "${POSTGRES_IMAGE}" >/dev/null
+    log_info "database container '${DB_CONTAINER}' created (${POSTGRES_IMAGE})"
 }
 
 wait_for_database() {
