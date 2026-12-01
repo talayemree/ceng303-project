@@ -1,0 +1,4 @@
+# shellcheck settings for this repo
+# lets `shellcheck scripts/*.sh` follow the sourced lib/common.sh without -x
+external-sources=true
+source-path=SCRIPTDIR
