@@ -80,8 +80,12 @@ wait_for_database() {
 build_app_image() {
     # always build, docker's layer cache makes it fast when nothing changed
     # and this way code changes end up in the image without extra steps
+    # --provenance=false: docker desktop adds a provenance attestation with a
+    # timestamp to every build, so the image id changed on every run even when
+    # everything was cached and run_app recreated the container each time
     log_info "building app image '${APP_IMAGE_REF}'..."
-    if ! docker build --quiet --tag "${APP_IMAGE_REF}" "${REPO_ROOT}" >/dev/null; then
+    if ! docker build --quiet --provenance=false \
+        --tag "${APP_IMAGE_REF}" "${REPO_ROOT}" >/dev/null; then
         die "docker build failed for '${APP_IMAGE_REF}'"
     fi
     log_info "app image '${APP_IMAGE_REF}' is up to date"
