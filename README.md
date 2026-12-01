@@ -54,7 +54,8 @@ are orchestrated with plain Bash scripts (no Docker Compose).
 
 ```bash
 cp .env.example .env
-./scripts/start.sh
+./scripts/start.sh      # network, volume, postgres + app container
+./sis --help            # runs the CLI inside the app container
 ./scripts/stop.sh
 ```
 
