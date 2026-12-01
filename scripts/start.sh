@@ -88,7 +88,7 @@ run_app() {
 }
 
 main() {
-    require_command docker
+    require_docker
     load_env
 
     create_network
