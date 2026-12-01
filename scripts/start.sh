@@ -88,8 +88,40 @@ build_app_image() {
 }
 
 run_app() {
-    # TODO (week 2): run the application container on the same network
-    log_warn "run_app: not implemented yet"
+    local image_id current_id
+    image_id="$(docker image inspect -f '{{.Id}}' "${APP_IMAGE_REF}")"
+
+    if container_exists "${APP_CONTAINER}"; then
+        current_id="$(docker container inspect -f '{{.Image}}' "${APP_CONTAINER}")"
+        if [[ "${current_id}" == "${image_id}" ]]; then
+            if container_running "${APP_CONTAINER}"; then
+                log_info "app container '${APP_CONTAINER}' already running"
+            else
+                docker start "${APP_CONTAINER}" >/dev/null
+                log_info "app container '${APP_CONTAINER}' started again"
+            fi
+            return
+        fi
+        # image was rebuilt with new code -> replace the old container
+        docker rm -f "${APP_CONTAINER}" >/dev/null
+        log_info "app image changed, old '${APP_CONTAINER}' container removed"
+    fi
+
+    # sis is a CLI and exits right after a command, so the container just
+    # sleeps and commands are run inside it with docker exec (see ./sis).
+    # PG* variables are read by libpq, so the app finds the db by container name
+    docker run -d --init \
+        --name "${APP_CONTAINER}" \
+        --network "${NETWORK_NAME}" \
+        --env PGHOST="${DB_CONTAINER}" \
+        --env PGPORT=5432 \
+        --env PGUSER="${POSTGRES_USER}" \
+        --env PGPASSWORD="${POSTGRES_PASSWORD}" \
+        --env PGDATABASE="${POSTGRES_DB}" \
+        --restart unless-stopped \
+        --entrypoint sleep \
+        "${APP_IMAGE_REF}" infinity >/dev/null
+    log_info "app container '${APP_CONTAINER}' created (${APP_IMAGE_REF})"
 }
 
 main() {
@@ -103,7 +135,7 @@ main() {
     build_app_image
     run_app
 
-    log_info "SIS environment is up"
+    log_info "SIS environment is up, try: ./sis --help"
 }
 
 main "$@"
