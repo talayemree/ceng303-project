@@ -31,3 +31,21 @@ target_compile_definitions(sis PRIVATE SIS_VERSION="${PROJECT_VERSION}")
 target_compile_options(sis PRIVATE -Wall -Wextra -Wpedantic)
 
 install(TARGETS sis RUNTIME DESTINATION bin)
+
+# ---------- tests (ctest) ----------
+option(SIS_BUILD_TESTS "Build the tests" ON)
+if(SIS_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(unit_tests tests/unit_tests.cpp)
+    target_link_libraries(unit_tests PRIVATE sis_core)
+    target_compile_options(unit_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME unit_tests COMMAND unit_tests)
+
+    # needs a running postgres, see tests/db_tests.cpp
+    add_executable(db_tests tests/db_tests.cpp)
+    target_link_libraries(db_tests PRIVATE sis_core)
+    target_compile_options(db_tests PRIVATE -Wall -Wextra -Wpedantic)
+    add_test(NAME db_tests COMMAND db_tests)
+    set_tests_properties(db_tests PROPERTIES SKIP_RETURN_CODE 77)
+endif()
