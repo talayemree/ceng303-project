@@ -3,7 +3,8 @@ FROM ubuntu:24.04 AS build
 
 ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential cmake \
+    && apt-get install -y --no-install-recommends \
+        build-essential cmake pkg-config libpqxx-dev \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
@@ -16,6 +17,12 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 
 # ---------- runtime stage ----------
 FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+# only the shared library is needed to run, not the -dev package
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpqxx-7.8t64 \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --create-home --shell /usr/sbin/nologin sis
 COPY --from=build /src/build/sis /usr/local/bin/sis
