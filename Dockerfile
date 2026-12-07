@@ -12,7 +12,8 @@ COPY CMakeLists.txt ./
 COPY include/ include/
 COPY src/ src/
 
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+# tests/ is not copied into the image, so don't build the tests here
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIS_BUILD_TESTS=OFF \
     && cmake --build build -j"$(nproc)"
 
 # ---------- runtime stage ----------
