@@ -10,7 +10,7 @@ jobs:
   shellcheck:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: shellcheck scripts
         run: shellcheck scripts/*.sh scripts/lib/*.sh
 
@@ -38,7 +38,7 @@ jobs:
       PGPASSWORD: ci_password
       PGDATABASE: sis_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: install dependencies
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpqxx-dev
       - name: configure
@@ -51,7 +51,7 @@ jobs:
   docker-image:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: build image
         run: docker build -t sis-project-app:ci .
       - name: smoke test
