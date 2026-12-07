@@ -44,6 +44,10 @@ load_env() {
     : "${VOLUME_NAME:=sis-db-data}"
     : "${DB_CONTAINER:=sis-db}"
     : "${APP_CONTAINER:=sis-app}"
+    : "${APP_IMAGE:=sis-project-app}"
+    : "${APP_TAG:=latest}"
+    # local name of the app image, push.sh adds the docker hub user later
+    export APP_IMAGE_REF="${APP_IMAGE}:${APP_TAG}"
     : "${POSTGRES_IMAGE:=postgres:latest}"
     : "${POSTGRES_USER:=sis_user}"
     : "${POSTGRES_DB:=sis_db}"

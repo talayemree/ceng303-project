@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Small wrapper so the app can be used like a normal command:
+#   ./sis --help
+#   ./sis list
+# It runs the given command inside the running app container.
+set -euo pipefail
+
+# shellcheck source=scripts/lib/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/lib/common.sh"
+
+main() {
+    require_docker
+    load_env
+
+    container_running "${APP_CONTAINER}" \
+        || die "app container '${APP_CONTAINER}' is not running, run ./scripts/start.sh first"
+
+    # only ask for a tty when we really have one (pipes / CI don't)
+    local flags=(-i)
+    if [[ -t 0 && -t 1 ]]; then
+        flags+=(-t)
+    fi
+
+    exec docker exec "${flags[@]}" "${APP_CONTAINER}" sis "$@"
+}
+
+main "$@"
