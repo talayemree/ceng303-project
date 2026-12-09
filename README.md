@@ -61,8 +61,12 @@ cp .env.example .env
 
 ## Docker Hub
 
-Application image: `https://hub.docker.com/r/<dockerhub-username>/sis-project-app`
-*(link will be updated after the first push)*
+Application image: https://hub.docker.com/r/talayemree/sis-project-app
+
+```bash
+docker login                # once
+./scripts/push.sh           # pushes :v1.0 and :latest
+```
 
 ## Branch Strategy
 
