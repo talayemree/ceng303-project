@@ -4,18 +4,22 @@ A command-line Student Information System written in modern C++. It stores
 student records in PostgreSQL and runs entirely inside Docker containers that
 are orchestrated with plain Bash scripts (no Docker Compose).
 
-> **Status:** Week 1 – project skeleton. Features are being added step by step
-> (see the [project board](../../projects) and [milestones](../../milestones)).
+Progress is tracked on the [project board](../../projects) and in the
+[milestones](../../milestones), weekly notes are in the [wiki](../../wiki).
 
-## Features (planned)
+## Features
 
 - Add, list, update and delete student records (ID, name, surname, department, email)
-- PostgreSQL access through `libpqxx`
-- Transaction management (commit / rollback)
-- Input validation with meaningful error messages
-- Operation and error logging
-- Unit and integration tests
-- CI pipeline with GitHub Actions
+- PostgreSQL access through `libpqxx`, every change in its own transaction
+- Input validation with clear error messages and exit codes
+- Log file for every command and error
+- Unit tests and database tests (ctest), CI with GitHub Actions
+- Public image on Docker Hub
+
+## Documentation
+
+- [INSTALL.md](INSTALL.md) – requirements, `.env`, scripts, troubleshooting
+- [MANUAL.md](MANUAL.md) – all commands with examples, input rules, exit codes, log file
 
 ## Architecture
 
@@ -49,14 +53,14 @@ are orchestrated with plain Bash scripts (no Docker Compose).
 
 ## Quick Start
 
-> Detailed steps will be documented in [INSTALL.md](INSTALL.md) and
-> [MANUAL.md](MANUAL.md).
-
 ```bash
-cp .env.example .env
+cp .env.example .env    # then set POSTGRES_PASSWORD
 ./scripts/start.sh      # network, volume, postgres + app container
-./sis --help            # runs the CLI inside the app container
-./scripts/stop.sh
+./scripts/status.sh     # check that everything is up
+./sis add --id 220201001 --name Ali --surname Kaya --dept CENG --email ali@stu.fbu.edu.tr
+./sis list
+./scripts/stop.sh       # data stays in the volume
+./scripts/reset.sh      # deletes all data and starts again
 ```
 
 ## Docker Hub
