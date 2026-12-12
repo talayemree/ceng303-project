@@ -1,8 +1,13 @@
 // Unit tests for validation and option parsing, no database needed.
 
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <stdexcept>
+#include <string>
 
 #include "sis/args.hpp"
+#include "sis/logger.hpp"
 #include "sis/validation.hpp"
 #include "test_helper.hpp"
 
@@ -101,6 +106,48 @@ TEST(parse_options_rejects_missing_value) {
 TEST(parse_options_rejects_duplicate_and_bare_values) {
     CHECK_THROWS(sis::parse_options({"--id", "1", "--id", "2"}, {"id"}), std::invalid_argument);
     CHECK_THROWS(sis::parse_options({"5"}, {"id"}), std::invalid_argument);
+}
+
+// ---------- logging ----------
+
+TEST(log_line_has_utc_time_and_level) {
+    // 1765534500 = 2025-12-12 10:15:00 UTC
+    CHECK(sis::format_log_line(1765534500, "INFO", "add -> ok") ==
+          "2025-12-12T10:15:00Z INFO  add -> ok");
+    CHECK(sis::format_log_line(1765534500, "ERROR", "x") == "2025-12-12T10:15:00Z ERROR x");
+}
+
+TEST(passwords_are_masked) {
+    CHECK(sis::mask_secrets("connect password=secret123 host=db") ==
+          "connect password=*** host=db");
+    CHECK(sis::mask_secrets("PGPASSWORD=abc") == "PGPASSWORD=***");
+    CHECK(sis::mask_secrets("login --password hunter2") == "login --password ***");
+    CHECK(sis::mask_secrets("add --id 1 --name Ali") == "add --id 1 --name Ali");
+}
+
+TEST(log_path_comes_from_env) {
+    setenv("SIS_LOG_FILE", "/tmp/custom.log", 1);
+    CHECK(sis::log_path_from_env() == "/tmp/custom.log");
+    unsetenv("SIS_LOG_FILE");
+    setenv("HOME", "/home/test", 1);
+    CHECK(sis::log_path_from_env() == "/home/test/sis.log");
+}
+
+TEST(logger_appends_lines) {
+    const std::string path = "unit_tests_logger.log";
+    std::remove(path.c_str());
+
+    sis::Logger log(path);
+    log.info("first");
+    log.error("second password=x");
+
+    std::ifstream in(path);
+    std::string line1, line2;
+    std::getline(in, line1);
+    std::getline(in, line2);
+    CHECK(line1.find("INFO  first") != std::string::npos);
+    CHECK(line2.find("ERROR second password=***") != std::string::npos);
+    std::remove(path.c_str());
 }
 
 int main() { return test::run_all(); }
