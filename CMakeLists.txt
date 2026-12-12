@@ -20,7 +20,8 @@ pkg_check_modules(PQXX REQUIRED IMPORTED_TARGET libpqxx)
 add_library(sis_core STATIC
     src/validation.cpp
     src/args.cpp
-    src/repository.cpp)
+    src/repository.cpp
+    src/logger.cpp)
 target_include_directories(sis_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(sis_core PUBLIC PkgConfig::PQXX)
 target_compile_options(sis_core PRIVATE -Wall -Wextra -Wpedantic)

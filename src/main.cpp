@@ -10,6 +10,7 @@
 
 #include "sis/args.hpp"
 #include "sis/cli.hpp"
+#include "sis/logger.hpp"
 #include "sis/repository.hpp"
 #include "sis/validation.hpp"
 
@@ -36,7 +37,11 @@ private:
     std::unique_ptr<sis::StudentRepository> repo_;
 };
 
+// last error message, main() puts it into the log file
+std::string last_error;
+
 int fail(const std::string& msg, int code) {
+    last_error = msg;
     std::cerr << "sis: " << msg << "\n";
     return code;
 }
@@ -130,26 +135,9 @@ int cmd_delete(Database& db, sis::Options opts) {
     return kOk;
 }
 
-}  // namespace
 
-int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        sis::print_usage(std::cerr);
-        return kUsage;
-    }
-
-    const std::string command = argv[1];
-    const std::vector<std::string> args(argv + 2, argv + argc);
-
-    if (command == "--help" || command == "-h") {
-        sis::print_usage(std::cout);
-        return kOk;
-    }
-    if (command == "--version" || command == "-v") {
-        std::cout << "sis " << SIS_VERSION << "\n";
-        return kOk;
-    }
-
+// runs one command and returns the exit code
+int run(const std::string& command, const std::vector<std::string>& args) {
     const std::set<std::string> student_fields{"id", "name", "surname", "dept", "email"};
     Database db;
 
@@ -172,7 +160,50 @@ int main(int argc, char* argv[]) {
         return fail(std::string("database error: ") + e.what(), kDbError);
     }
 
-    std::cerr << "sis: unknown command '" << command << "'\n\n";
+    last_error = "unknown command '" + command + "'";
+    std::cerr << "sis: " << last_error << "\n\n";
     sis::print_usage(std::cerr);
     return kUsage;
+}
+
+// command line as one string for the log, values with spaces get quotes
+std::string join_args(int argc, char* argv[]) {
+    std::string out;
+    for (int i = 1; i < argc; ++i) {
+        const std::string a = argv[i];
+        if (!out.empty()) out += ' ';
+        out += a.find(' ') == std::string::npos ? a : '"' + a + '"';
+    }
+    return out;
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        sis::print_usage(std::cerr);
+        return kUsage;
+    }
+
+    const std::string command = argv[1];
+    const std::vector<std::string> args(argv + 2, argv + argc);
+
+    if (command == "--help" || command == "-h") {
+        sis::print_usage(std::cout);
+        return kOk;
+    }
+    if (command == "--version" || command == "-v") {
+        std::cout << "sis " << SIS_VERSION << "\n";
+        return kOk;
+    }
+
+    const int code = run(command, args);
+
+    sis::Logger log(sis::log_path_from_env());
+    if (code == kOk) {
+        log.info(join_args(argc, argv) + " -> ok");
+    } else {
+        log.error(join_args(argc, argv) + " -> exit " + std::to_string(code) + ": " + last_error);
+    }
+    return code;
 }
