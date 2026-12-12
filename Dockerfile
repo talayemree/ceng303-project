@@ -25,11 +25,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libpqxx-7.8t64 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home --shell /usr/sbin/nologin sis
+RUN useradd --create-home --shell /usr/sbin/nologin sis \
+    && mkdir -p /var/log/sis && chown sis:sis /var/log/sis
 COPY --from=build /src/build/sis /usr/local/bin/sis
 
 USER sis
 WORKDIR /home/sis
+# every command is logged here, see: docker exec sis-app tail /var/log/sis/sis.log
+ENV SIS_LOG_FILE=/var/log/sis/sis.log
 
 ENTRYPOINT ["sis"]
 CMD ["--help"]
