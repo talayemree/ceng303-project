@@ -1,42 +1,51 @@
 # User Manual
 
-All commands run through the `./sis` wrapper in the repo root. It forwards the
-arguments to the `sis` program inside the `sis-app` container
-(`docker exec sis-app sis ...`), so start the environment first:
-
-```bash
-./scripts/start.sh
-```
-
-See [INSTALL.md](INSTALL.md) for the setup.
-
-## Commands
+Start the containers first with `./scripts/start.sh` (see
+[INSTALL.md](INSTALL.md)). Then run the commands with `./sis` from the repo
+folder.
 
 ```
-sis add    --id <id> --name <name> --surname <surname> --dept <dept> --email <email>
-sis list
-sis update --id <id> [--name ..] [--surname ..] [--dept ..] [--email ..]
-sis delete --id <id>
-sis --help | --version
+./sis add    --id <id> --name <name> --surname <surname> --dept <dept> --email <email>
+./sis list
+./sis update --id <id> [--name ..] [--surname ..] [--dept ..] [--email ..]
+./sis delete --id <id>
+./sis --help
+./sis --version
 ```
 
-Options can be given in any order. Values with spaces need quotes:
-`--name "Ayşe Gül"`.
+The order of the options is not important. If a value has a space, write it in
+quotes like `--name "Ayşe Gül"`.
 
-### add
+## Adding a student
 
-Adds a new student. All five options are required.
+All five options are required.
 
 ```bash
 $ ./sis add --id 220201001 --name "Ayşe Gül" --surname Yılmaz --dept ceng --email Ayse.Yilmaz@stu.fbu.edu.tr
 student 220201001 added
 ```
 
-`dept` is saved in upper case (`CENG`), `email` in lower case.
+The department is saved in upper case and the email in lower case.
 
-### list
+Rules for the values:
 
-Lists all students ordered by id.
+- id: only digits, at most 12, two students can't have the same id
+- name and surname: letters (Turkish letters too), space, `-` and `'`, at most 50
+  characters
+- dept: 2-10 letters
+- email: a valid address, at most 100 characters, two students can't have the
+  same email
+
+If something is wrong you get an error and nothing is saved:
+
+```bash
+$ ./sis add --id 22a01 --name Ali --surname Can --dept CE --email ali@x.com
+sis: student id must contain only digits
+```
+
+## Listing
+
+Students are sorted by id. If there are none it prints `no students yet`.
 
 ```bash
 $ ./sis list
@@ -46,12 +55,10 @@ ID           NAME                SURNAME             DEPT   EMAIL
 2 student(s)
 ```
 
-With an empty database it prints `no students yet`.
+## Updating
 
-### update
-
-Changes only the given fields of a student, `--id` selects the student and
-can not be changed.
+Write the id and only the things you want to change. The id itself can't be
+changed.
 
 ```bash
 $ ./sis update --id 220201002 --dept ceng --email m.kaya@stu.fbu.edu.tr
@@ -61,7 +68,7 @@ $ ./sis update --id 999
 sis: update needs at least one of --name --surname --dept --email
 ```
 
-### delete
+## Deleting
 
 ```bash
 $ ./sis delete --id 220201002
@@ -71,58 +78,21 @@ $ ./sis delete --id 220201002
 sis: no student with id 220201002
 ```
 
-### --help, --version
+## Errors
 
-```bash
-$ ./sis --help
-$ ./sis --version
-sis 1.0.0
-```
+The program returns 0 if the command worked. Other exit codes:
 
-## Input rules
+- 1: wrong command or invalid value
+- 2: student not found, or the id or email is already used
+- 3: database problem, for example the database container is not running
 
-Values are trimmed before they are checked.
-
-| Field | Rule | Example |
-|-------|------|---------|
-| `id` | 1-12 digits, unique | `220201001` |
-| `name`, `surname` | not empty, max 50 characters, letters (Turkish letters too), space, `-` and `'` | `Ayşe Gül`, `Öztürk-Kaya` |
-| `dept` | 2-10 letters, saved upper case | `CENG` |
-| `email` | valid address, max 100 characters, unique, saved lower case | `ali@stu.fbu.edu.tr` |
-
-Invalid input is rejected before anything is written to the database:
-
-```bash
-$ ./sis add --id 22a01 --name Ali --surname Can --dept CE --email ali@x.com
-sis: student id must contain only digits
-```
-
-## Exit codes
-
-| Code | Meaning | Examples |
-|------|---------|----------|
-| `0` | success | |
-| `1` | wrong usage or invalid input | unknown command or option, missing `--id`, invalid email |
-| `2` | not found or duplicate | `no student with id ...`, `a student with this id already exists`, `this email is already used by another student` |
-| `3` | database error | `can not connect to the database, is it running? (./scripts/status.sh)` |
-
-So the CLI can be used in scripts:
-
-```bash
-./sis delete --id 220201001 || echo "delete failed with code $?"
-```
-
-## Transactions
-
-Every `add`, `update` and `delete` runs in its own transaction. If something
-fails in the middle (for example a duplicate email in an update) the
-transaction is rolled back and the student stays as it was.
+Add, update and delete run in a transaction. If there is an error the change is
+rolled back and the old data stays.
 
 ## Log file
 
-Every command (not `--help` / `--version`) is written to a log file with the
-time (UTC), the result and the error message if there was one. Passwords are
-never written to it.
+Every command is written to a log file with the time (UTC) and the result.
+Passwords are not written.
 
 ```bash
 $ docker exec sis-app tail -3 /var/log/sis/sis.log
@@ -131,10 +101,8 @@ $ docker exec sis-app tail -3 /var/log/sis/sis.log
 2026-12-12T14:59:14Z INFO  list -> ok
 ```
 
-The location comes from the `SIS_LOG_FILE` environment variable
-(`/var/log/sis/sis.log` in the image, `~/sis.log` if it is not set).
-The log is inside the app container, so it starts empty again when the
-container is recreated.
+If you use Git Bash on Windows, write `MSYS_NO_PATHCONV=1` before the command,
+otherwise the path is changed and it doesn't work.
 
-> On Git Bash (Windows) use `MSYS_NO_PATHCONV=1 docker exec ...`, otherwise
-> the path gets converted to a Windows path.
+The log file is inside the app container, so it is empty again after `stop.sh`
+and `start.sh`. The path can be changed with the `SIS_LOG_FILE` variable.
