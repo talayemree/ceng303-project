@@ -1,85 +1,65 @@
-# Student Information System (SIS)
+# Student Information System
 
-A command-line Student Information System written in modern C++. It stores
-student records in PostgreSQL and runs entirely inside Docker containers that
-are orchestrated with plain Bash scripts (no Docker Compose).
+This is my term project for the System Programming course (CENG303). It is a
+C++ program that you use from the terminal to add, list, update and delete
+students. The students are kept in a PostgreSQL database.
 
-Progress is tracked on the [project board](../../projects) and in the
-[milestones](../../milestones), weekly notes are in the [wiki](../../wiki).
+The program and the database run in two separate Docker containers. I start and
+stop them with Bash scripts because docker compose was not allowed.
 
-## Features
+## How to run
 
-- Add, list, update and delete student records (ID, name, surname, department, email)
-- PostgreSQL access through `libpqxx`, every change in its own transaction
-- Input validation with clear error messages and exit codes
-- Log file for every command and error
-- Unit tests and database tests (ctest), CI with GitHub Actions
-- Public image on Docker Hub
-
-## Documentation
-
-- [INSTALL.md](INSTALL.md) – requirements, `.env`, scripts, troubleshooting
-- [MANUAL.md](MANUAL.md) – all commands with examples, input rules, exit codes, log file
-
-## Architecture
-
-```
-            sis-net (private bridge network)
- ┌───────────────────────────┐      ┌───────────────────────────┐
- │  sis-app                  │      │  sis-db                   │
- │  C++ CLI (custom image)   │ ───► │  postgres (official)      │
- │                           │ 5432 │  volume: sis-db-data      │
- └───────────────────────────┘      └───────────────────────────┘
-```
-
-| Component | Description |
-|-----------|-------------|
-| `sis-db`  | Official `postgres` image, data persisted in the named volume `sis-db-data` |
-| `sis-app` | C++ application built from this repository's `Dockerfile` |
-| `sis-net` | Private bridge network shared by both containers |
-
-## Repository Layout
-
-```
-.
-├── include/            # Public headers
-├── src/                # Application sources
-├── tests/              # Unit and integration tests
-├── scripts/            # Bash orchestration scripts (start, stop, reset, status, push)
-├── Dockerfile          # Application image
-├── CMakeLists.txt      # Build configuration
-└── .github/            # CI workflow, PR and issue templates
-```
-
-## Quick Start
+You need Docker and Bash. On Windows I used Docker Desktop with WSL.
 
 ```bash
-cp .env.example .env    # then set POSTGRES_PASSWORD
-./scripts/start.sh      # network, volume, postgres + app container
-./scripts/status.sh     # check that everything is up
+cp .env.example .env
+# change POSTGRES_PASSWORD in .env
+./scripts/start.sh
+```
+
+The first start takes a few minutes because it builds the image. Then you can
+try it:
+
+```bash
 ./sis add --id 220201001 --name Ali --surname Kaya --dept CENG --email ali@stu.fbu.edu.tr
 ./sis list
-./scripts/stop.sh       # data stays in the volume
-./scripts/reset.sh      # deletes all data and starts again
+./sis update --id 220201001 --dept EEE
+./sis delete --id 220201001
 ```
+
+To stop it run `./scripts/stop.sh`, the students are not deleted. If you want to
+delete everything and start with an empty database use `./scripts/reset.sh`.
+`./scripts/status.sh` shows what is running.
+
+More details are in [INSTALL.md](INSTALL.md) and [MANUAL.md](MANUAL.md).
+
+## How it works
+
+`start.sh` creates a network (`sis-net`) and a volume (`sis-db-data`), then
+starts these containers:
+
+- `sis-db`: the official postgres image, the data is in the volume
+- `sis-app`: my C++ program, built with the Dockerfile in this repo
+
+`./sis` runs the program inside `sis-app` with `docker exec`. The program
+connects to the database with libpqxx. It checks the input first, and every
+add, update and delete is done in a transaction. Commands and errors are also
+written to a log file.
+
+The C++ code is in `src` and `include`, the tests are in `tests`. GitHub Actions
+runs shellcheck and the tests on every pull request.
 
 ## Docker Hub
 
-Application image: https://hub.docker.com/r/talayemree/sis-project-app
+https://hub.docker.com/r/talayemree/sis-project-app
 
-```bash
-docker login                # once
-./scripts/push.sh           # pushes :v1.0 and :latest
-```
+`./scripts/push.sh` builds the image and pushes it (you have to run
+`docker login` before).
 
-## Branch Strategy
+## Branches
 
-- `main` – stable releases only
-- `develop` – integration branch
-- `feature/*` – one branch per task, merged into `develop` through a pull request
+I worked on `feature/...` branches and merged them into `develop` with pull
+requests. `main` has the released version. My weekly notes are in the
+[wiki](https://github.com/talayemree/ceng303-project/wiki).
 
-Direct pushes to `main` and `develop` are not allowed.
-
-## License
-
-This project is licensed under the MIT License – see [LICENSE](LICENSE).
+License: [MIT](LICENSE)
