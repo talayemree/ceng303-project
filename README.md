@@ -62,4 +62,17 @@ I worked on `feature/...` branches and merged them into `develop` with pull
 requests. `main` has the released version. My weekly notes are in the
 [wiki](https://github.com/talayemree/ceng303-project/wiki).
 
+## References
+
+Docs I used while writing the project:
+
+- libpqxx: https://libpqxx.readthedocs.io/
+- PostgreSQL (SQL, pg_isready): https://www.postgresql.org/docs/
+- postgres image, env variables and data folder: https://hub.docker.com/_/postgres
+- Docker (multi-stage builds, networks, volumes): https://docs.docker.com/
+- Bash manual: https://www.gnu.org/software/bash/manual/
+- ShellCheck wiki: https://www.shellcheck.net/wiki/
+- GitHub Actions: https://docs.github.com/en/actions
+- C++ reference: https://en.cppreference.com/
+
 License: [MIT](LICENSE)
