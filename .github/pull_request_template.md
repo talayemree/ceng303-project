@@ -14,7 +14,7 @@ Closes #
 
 ## Self-review checklist
 
-- [ ] Branch is based on `develop` and targets `develop` (or `develop` → `main` for releases)
+- [ ] Branch is based on `develop` and targets `develop` (or `develop` to `main` for releases)
 - [ ] Code builds locally without warnings
 - [ ] Tests added or updated and all tests pass
 - [ ] `shellcheck scripts/*.sh` is clean (if scripts changed)
